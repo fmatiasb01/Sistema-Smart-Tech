@@ -1,0 +1,66 @@
+services:
+  # --- Servicio de Base de Datos (PostgreSQL) ---
+  db:
+    image: postgres:15-alpine
+    container_name: taller-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin
+      - POSTGRES_DB=taller_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - taller-net
+
+  # --- Servicio de Backend (Spring Boot) ---
+  backend:
+    build: ./backend
+    container_name: taller-backend
+    ports:
+      - "8080:8080"
+      - "5005:5005" # Puerto opcional para Debugging Remoto
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/taller_db
+      - SPRING_DATASOURCE_USERNAME=admin
+      - SPRING_DATASOURCE_PASSWORD=admin
+      # Habilitamos el Debugger Remoto de Java
+      - MAVEN_OPTS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+    volumes:
+      # Monta nuestro código local en el contenedor
+      - ./backend:/app
+      # Persiste las dependencias de Maven
+      - maven_repo:/root/.m2
+    depends_on:
+      - db
+    networks:
+      - taller-net
+
+  # --- Servicio de Frontend (React) ---
+  frontend:
+    # Aún no lo creamos, pero preparamos el 'build'
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: taller-frontend
+    ports:
+      - "3000:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules # No montar node_modules local
+    stdin_open: true
+    tty: true
+    depends_on:
+      - backend
+    networks:
+      - taller-net
+
+# --- Definición de Volúmenes y Redes ---
+volumes:
+  postgres_data:
+  maven_repo: # <-- ¡Aquí está el nuevo volumen!
+
+networks:
+  taller-net:
+    driver: bridge

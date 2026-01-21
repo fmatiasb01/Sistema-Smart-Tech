@@ -1,0 +1,23 @@
+# Usamos la imagen oficial de Node.js (LTS - Long Term Support)
+FROM node:20-alpine
+
+# Establecemos el directorio de trabajo dentro del contenedor
+WORKDIR /app
+
+# Copiamos el 'package.json' y 'package-lock.json' primero
+# Esto aprovecha la caché de Docker: si no cambian, no reinstala todo
+COPY package.json .
+COPY package-lock.json .
+
+# Instalamos las dependencias
+RUN npm install
+
+# Copiamos el resto del código de la aplicación
+COPY . .
+
+# Exponemos el puerto que Vite usa por defecto
+EXPOSE 5173
+
+# El comando para iniciar el servidor de desarrollo de Vite
+# 'host' es necesario para que sea accesible desde fuera del contenedor
+CMD ["npm", "run", "dev", "--", "--host"]
